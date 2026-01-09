@@ -39,3 +39,22 @@
 
 # debug information files
 *.dwo
+
+# Build directories
+build/
+build-win/
+cmake-build-*/
+release/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Songbird cache
+.songbird_cache.json
+
+# Task results
+*.results.json

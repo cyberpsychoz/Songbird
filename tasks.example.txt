@@ -1,0 +1,17 @@
+# Example Tasks File for Songbird
+# Lines starting with # are comments
+# Each line is a separate task
+
+# Code tasks (auto-detected types)
+1. Create a logging utility with different log levels file:src/utils/logger.hpp
+2. Implement the Logger class with file and console output file:src/utils/logger.cpp
+3. Add error handling to the HTTP client
+4. Write unit tests for the git manager
+
+# Git tasks
+5. Commit all changes
+6. Push to remote
+
+# Run commands
+7. Run: cmake --build build --target all
+8. Execute: ./build/songbird --help
