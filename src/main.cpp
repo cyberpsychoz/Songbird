@@ -526,6 +526,50 @@ void setup_commands(AppState& state) {
     });
 
     state.cli.register_command({
+        "dir", "Change working directory", {"cd", "chdir"},
+        [&state](const std::vector<std::string>& args) {
+            if (args.empty()) {
+                songbird::cli::CLI::print_info("Current directory: " + state.project_root.string());
+                return;
+            }
+
+            fs::path new_path = args[0];
+            if (!new_path.is_absolute()) {
+                new_path = state.project_root / new_path;
+            }
+            new_path = fs::absolute(new_path);
+
+            if (!fs::exists(new_path)) {
+                songbird::cli::CLI::print_error("Directory not found: " + new_path.string());
+                return;
+            }
+            if (!fs::is_directory(new_path)) {
+                songbird::cli::CLI::print_error("Not a directory: " + new_path.string());
+                return;
+            }
+
+            state.project_root = new_path;
+            state.task_processor.set_project_root(new_path);
+
+            delete state.context;
+            delete state.git;
+            state.context = new songbird::context::ContextManager(new_path);
+            state.git = new songbird::git::GitManager(new_path);
+
+            songbird::cli::CLI::print_info("Scanning new directory...");
+            state.context->scan_project();
+            state.context->save_context_cache();
+
+            auto ctx = state.context->get_project_context();
+            songbird::cli::CLI::print_success("Changed to: " + new_path.string());
+            songbird::cli::CLI::print_info("Found " + std::to_string(ctx.files.size()) + " files");
+            if (state.git->is_git_repo()) {
+                songbird::cli::CLI::print_info("Git branch: " + state.git->current_branch());
+            }
+        }
+    });
+
+    state.cli.register_command({
         "analyze", "Run Python context analyzer", {"py-analyze"},
         [&state](const std::vector<std::string>&) {
             std::string cmd = "python3 scripts/context_analyzer.py context " + state.project_root.string();

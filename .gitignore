@@ -45,6 +45,7 @@ build/
 build-win/
 cmake-build-*/
 release/
+deps/
 
 # IDE
 .idea/

@@ -3,8 +3,12 @@ CXXFLAGS = -std=c++17 -Wall -Wextra -O2 -I./include -I./src
 LDFLAGS = $(shell pkg-config --libs libcurl) -pthread
 
 MINGW_CXX = x86_64-w64-mingw32-g++
-MINGW_CXXFLAGS = -std=c++17 -Wall -Wextra -O2 -I./include -I./src -DCURL_STATICLIB
-MINGW_LDFLAGS = -static -lcurl -lws2_32 -lwldap32 -lcrypt32 -lz -pthread
+CURL_WIN = deps/win/curl-8.11.1_1-win64-mingw
+MINGW_CXXFLAGS = -std=c++17 -Wall -Wextra -O2 -I./include -I./src -I$(CURL_WIN)/include -DCURL_STATICLIB
+MINGW_LDFLAGS = -static -L$(CURL_WIN)/lib \
+	-lcurl -lngtcp2 -lngtcp2_crypto_quictls -lnghttp3 -lnghttp2 \
+	-lssh2 -lssl -lcrypto -lpsl -lbrotlidec -lbrotlicommon \
+	-lzstd -lz -lws2_32 -lwldap32 -lcrypt32 -lbcrypt -pthread
 
 SRC_DIR = src
 BUILD_DIR = build
@@ -18,12 +22,14 @@ SOURCES = $(SRC_DIR)/main.cpp \
           $(SRC_DIR)/tasks/task_processor.cpp \
           $(SRC_DIR)/utils/utils.cpp
 
+WIN_SOURCES = $(SOURCES) $(SRC_DIR)/win_compat.cpp
+
 OBJECTS = $(SOURCES:$(SRC_DIR)/%.cpp=$(BUILD_DIR)/%.o)
-WIN_OBJECTS = $(SOURCES:$(SRC_DIR)/%.cpp=$(WIN_BUILD_DIR)/%.o)
+WIN_OBJECTS = $(WIN_SOURCES:$(SRC_DIR)/%.cpp=$(WIN_BUILD_DIR)/%.o)
 TARGET = $(BUILD_DIR)/songbird
 WIN_TARGET = $(WIN_BUILD_DIR)/songbird.exe
 
-.PHONY: all clean install windows release
+.PHONY: all clean install windows release release-win
 
 all: $(TARGET)
 
@@ -64,10 +70,10 @@ release: all
 	@mkdir -p release
 	cp $(TARGET) release/songbird-linux-x86_64
 	strip release/songbird-linux-x86_64
-	@echo "Linux release ready: release/songbird-linux-x86_64"
+	@echo "Linux release: release/songbird-linux-x86_64"
 
 release-win: windows
 	@mkdir -p release
 	cp $(WIN_TARGET) release/songbird-windows-x86_64.exe
 	x86_64-w64-mingw32-strip release/songbird-windows-x86_64.exe 2>/dev/null || true
-	@echo "Windows release ready: release/songbird-windows-x86_64.exe"
+	@echo "Windows release: release/songbird-windows-x86_64.exe"

@@ -62,17 +62,29 @@ Or run directly from the build directory:
 
 ```bash
 make release
-# Output: release/songbird-linux-x86_64
+# Output: release/songbird-linux-x86_64 (~600KB)
 ```
 
-### Windows Release (cross-compile)
+### Windows Release (cross-compile from Linux)
 
-Requires mingw-w64:
-
+1. Install mingw-w64 toolchain:
 ```bash
 sudo apt install mingw-w64 mingw-w64-tools
+```
+
+2. Download Windows curl library:
+```bash
+mkdir -p deps/win && cd deps/win
+curl -LO https://curl.se/windows/dl-8.11.1_1/curl-8.11.1_1-win64-mingw.zip
+unzip curl-8.11.1_1-win64-mingw.zip
+rm curl-8.11.1_1-win64-mingw.zip
+cd ../..
+```
+
+3. Build:
+```bash
 make release-win
-# Output: release/songbird-windows-x86_64.exe
+# Output: release/songbird-windows-x86_64.exe (~5MB)
 ```
 
 ## Usage
@@ -118,6 +130,7 @@ songbird -m codellama -t tasks.txt
 | `edit` | `e` | Edit file with AI assistance |
 | `generate` | `gen`, `create` | Generate new file with AI |
 | `config` | `cfg` | Show/set configuration |
+| `dir` | `cd`, `chdir` | Change working directory |
 | `analyze` | `py-analyze` | Run Python context analyzer |
 
 ## Task File Format
