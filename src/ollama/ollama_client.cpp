@@ -118,7 +118,15 @@ std::string OllamaClient::chat(const std::string& model, std::vector<Message>& m
     try {
         std::string response = http_post("/api/chat", body);
         auto json = nlohmann::json::parse(response);
-        std::string content = json["message"]["content"].get<std::string>();
+        std::string content;
+        if (json.contains("message") && json["message"].contains("content") &&
+            !json["message"]["content"].is_null()) {
+            content = json["message"]["content"].get<std::string>();
+        } else if (json.contains("error")) {
+            content = "API Error: " + json.value("error", "Unknown error");
+        } else {
+            content = "Empty response from model";
+        }
         messages.push_back({"assistant", content});
         return content;
     } catch (const std::exception& e) {

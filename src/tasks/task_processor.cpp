@@ -146,7 +146,7 @@ TaskResult TaskProcessor::process_task(Task& task, LLMCallback llm_callback) {
     try {
         switch (task.type) {
             case TaskType::CODE_WRITE:
-            case TaskType::FILE_CREATE:
+            case TaskType::CREATE_FILE:
                 result = handle_code_write(task, llm_callback);
                 break;
             case TaskType::CODE_EDIT:
@@ -418,8 +418,8 @@ std::string TaskProcessor::type_to_string(TaskType type) {
         case TaskType::CODE_WRITE: return "code_write";
         case TaskType::CODE_EDIT: return "code_edit";
         case TaskType::CODE_REVIEW: return "code_review";
-        case TaskType::FILE_CREATE: return "file_create";
-        case TaskType::FILE_DELETE: return "file_delete";
+        case TaskType::CREATE_FILE: return "file_create";
+        case TaskType::DELETE_FILE: return "file_delete";
         case TaskType::GIT_COMMIT: return "git_commit";
         case TaskType::GIT_PUSH: return "git_push";
         case TaskType::RUN_COMMAND: return "run_command";
@@ -432,8 +432,8 @@ TaskType TaskProcessor::string_to_type(const std::string& str) {
     if (str == "code_write") return TaskType::CODE_WRITE;
     if (str == "code_edit") return TaskType::CODE_EDIT;
     if (str == "code_review") return TaskType::CODE_REVIEW;
-    if (str == "file_create") return TaskType::FILE_CREATE;
-    if (str == "file_delete") return TaskType::FILE_DELETE;
+    if (str == "file_create") return TaskType::CREATE_FILE;
+    if (str == "file_delete") return TaskType::DELETE_FILE;
     if (str == "git_commit") return TaskType::GIT_COMMIT;
     if (str == "git_push") return TaskType::GIT_PUSH;
     if (str == "run_command") return TaskType::RUN_COMMAND;

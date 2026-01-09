@@ -5,6 +5,10 @@
 #include <csignal>
 #include <regex>
 
+#ifdef _WIN32
+#include <windows.h>
+#endif
+
 #include "version.hpp"
 #include "cli/cli.hpp"
 #include "ollama/ollama_client.hpp"
@@ -63,6 +67,10 @@ void setup_commands(AppState& state) {
     state.cli.register_command({
         "model", "Select model to use", {"use", "m"},
         [&state](const std::vector<std::string>& args) {
+            auto models = state.ollama.list_models();
+            std::vector<std::string> names;
+            for (const auto& m : models) names.push_back(m.name);
+
             if (args.empty()) {
                 if (state.current_model.empty()) {
                     songbird::cli::CLI::print_info("No model selected. Use 'model <name>' or select from list.");
@@ -70,10 +78,7 @@ void setup_commands(AppState& state) {
                     songbird::cli::CLI::print_info("Current model: " + state.current_model);
                 }
 
-                auto models = state.ollama.list_models();
                 if (!models.empty()) {
-                    std::vector<std::string> names;
-                    for (const auto& m : models) names.push_back(m.name);
                     int choice = songbird::cli::CLI::select_option("Select model:", names);
                     if (choice >= 0) {
                         state.current_model = names[choice];
@@ -83,7 +88,16 @@ void setup_commands(AppState& state) {
                 }
                 return;
             }
-            state.current_model = args[0];
+
+            std::string model_name = args[0];
+            try {
+                int idx = std::stoi(model_name);
+                if (idx >= 1 && idx <= static_cast<int>(names.size())) {
+                    model_name = names[idx - 1];
+                }
+            } catch (...) {}
+
+            state.current_model = model_name;
             state.cli.set_model(state.current_model);
             songbird::cli::CLI::print_success("Model set to: " + state.current_model);
         }
@@ -570,9 +584,21 @@ void setup_commands(AppState& state) {
     });
 
     state.cli.register_command({
+        "clear", "Clear screen", {"cls"},
+        [](const std::vector<std::string>&) {
+            songbird::cli::CLI::clear_screen();
+        }
+    });
+
+    state.cli.register_command({
         "analyze", "Run Python context analyzer", {"py-analyze"},
         [&state](const std::vector<std::string>&) {
-            std::string cmd = "python3 scripts/context_analyzer.py context " + state.project_root.string();
+#ifdef _WIN32
+            std::string python_cmd = "python";
+#else
+            std::string python_cmd = "python3";
+#endif
+            std::string cmd = python_cmd + " scripts/context_analyzer.py context " + state.project_root.string();
             std::string result = songbird::utils::exec_command(cmd);
             std::cout << result << "\n";
         }
@@ -594,6 +620,15 @@ void print_usage() {
 }
 
 int main(int argc, char* argv[]) {
+#ifdef _WIN32
+    SetConsoleOutputCP(CP_UTF8);
+    SetConsoleCP(CP_UTF8);
+    HANDLE hOut = GetStdHandle(STD_OUTPUT_HANDLE);
+    DWORD dwMode = 0;
+    GetConsoleMode(hOut, &dwMode);
+    SetConsoleMode(hOut, dwMode | ENABLE_VIRTUAL_TERMINAL_PROCESSING);
+#endif
+
     AppState state;
     g_state = &state;
 
