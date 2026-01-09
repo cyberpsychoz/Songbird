@@ -220,14 +220,29 @@ void TaskProcessor::process_all_tasks(std::vector<Task>& tasks, LLMCallback llm_
 TaskResult TaskProcessor::handle_code_write(Task& task, LLMCallback llm_callback) {
     TaskResult result;
 
-    std::string prompt = "Write code for the following task:\n" + task.description;
+    std::string prompt = "You are a code generator. Your task is to write complete, working code.\n\n";
+    prompt += "TASK: " + task.description + "\n";
     if (!task.target_file.empty()) {
-        prompt += "\nTarget file: " + task.target_file;
+        prompt += "TARGET FILE: " + task.target_file + "\n";
+        std::string ext = std::filesystem::path(task.target_file).extension().string();
+        if (ext == ".cpp" || ext == ".hpp" || ext == ".h" || ext == ".c") {
+            prompt += "LANGUAGE: C/C++\n";
+        } else if (ext == ".py") {
+            prompt += "LANGUAGE: Python\n";
+        } else if (ext == ".js" || ext == ".ts") {
+            prompt += "LANGUAGE: JavaScript/TypeScript\n";
+        }
     }
     if (!task.details.empty()) {
-        prompt += "\nDetails: " + task.details;
+        prompt += "ADDITIONAL DETAILS: " + task.details + "\n";
     }
-    prompt += "\n\nRespond with ONLY the code wrapped in a code block. No explanations.";
+    prompt += "\nINSTRUCTIONS:\n";
+    prompt += "1. Write COMPLETE, WORKING code that fully implements the task\n";
+    prompt += "2. Include all necessary imports/includes at the top\n";
+    prompt += "3. The code must be production-ready and functional\n";
+    prompt += "4. Output ONLY the code inside a markdown code block\n";
+    prompt += "5. Do NOT include any explanations, comments about the task, or placeholder text\n";
+    prompt += "\nRespond with the complete code now:";
 
     std::string response = llm_callback(prompt);
     std::string code = extract_code_block(response);
@@ -263,14 +278,27 @@ TaskResult TaskProcessor::handle_code_edit(Task& task, LLMCallback llm_callback)
         existing_code = utils::read_file(full_path);
     }
 
-    std::string prompt = "Edit the following code for this task:\n" + task.description;
-    if (!existing_code.empty()) {
-        prompt += "\n\nExisting code:\n```\n" + existing_code + "\n```";
+    std::string prompt = "You are a code editor. Your task is to modify existing code according to instructions.\n\n";
+    prompt += "TASK: " + task.description + "\n";
+    if (!task.target_file.empty()) {
+        prompt += "TARGET FILE: " + task.target_file + "\n";
     }
     if (!task.details.empty()) {
-        prompt += "\nDetails: " + task.details;
+        prompt += "ADDITIONAL DETAILS: " + task.details + "\n";
     }
-    prompt += "\n\nRespond with the COMPLETE updated code wrapped in a code block. No explanations.";
+    if (!existing_code.empty()) {
+        prompt += "\nCURRENT FILE CONTENT:\n```\n" + existing_code + "\n```\n";
+    } else {
+        prompt += "\nNOTE: File does not exist yet, create it from scratch.\n";
+    }
+    prompt += "\nINSTRUCTIONS:\n";
+    prompt += "1. Apply the requested changes to the code\n";
+    prompt += "2. Output the COMPLETE modified file, not just the changes\n";
+    prompt += "3. Preserve all existing functionality that wasn't asked to be changed\n";
+    prompt += "4. The code must be production-ready and functional\n";
+    prompt += "5. Output ONLY the code inside a markdown code block\n";
+    prompt += "6. Do NOT include any explanations or placeholder comments\n";
+    prompt += "\nRespond with the complete updated code now:";
 
     std::string response = llm_callback(prompt);
     std::string code = extract_code_block(response);
@@ -342,13 +370,17 @@ TaskResult TaskProcessor::handle_git_commit(Task& task, LLMCallback llm_callback
         }
 
         std::string diff = git.diff();
-        std::string prompt = "Generate a concise git commit message for these changes:\n\n"
-                            "Changed files:\n";
+        std::string prompt = "Generate a git commit message following conventional commits format.\n\n";
+        prompt += "Changed files:\n";
         for (const auto& f : changed) {
             prompt += "- " + f + "\n";
         }
-        prompt += "\nDiff:\n" + diff.substr(0, 3000);
-        prompt += "\n\nRespond with ONLY the commit message, no quotes or prefixes.";
+        prompt += "\nDiff (truncated):\n" + diff.substr(0, 3000);
+        prompt += "\n\nRules:\n";
+        prompt += "1. Use format: type(scope): description\n";
+        prompt += "2. Types: feat, fix, docs, style, refactor, test, chore\n";
+        prompt += "3. Keep under 72 characters\n";
+        prompt += "4. Output ONLY the commit message, nothing else";
 
         message = llm_callback(prompt);
         message = utils::trim(message);

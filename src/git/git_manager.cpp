@@ -9,12 +9,20 @@ GitManager::GitManager(const std::filesystem::path& repo_path)
     : repo_path_(std::filesystem::absolute(repo_path)) {}
 
 std::string GitManager::run_git(const std::string& args) const {
+#ifdef _WIN32
+    std::string cmd = "cd /d \"" + repo_path_.string() + "\" && git " + args + " 2>&1";
+#else
     std::string cmd = "cd \"" + repo_path_.string() + "\" && git " + args + " 2>&1";
+#endif
     return utils::exec_command(cmd);
 }
 
 bool GitManager::run_git_bool(const std::string& args) const {
+#ifdef _WIN32
+    std::string cmd = "cd /d \"" + repo_path_.string() + "\" && git " + args + " > NUL 2>&1 && echo OK";
+#else
     std::string cmd = "cd \"" + repo_path_.string() + "\" && git " + args + " > /dev/null 2>&1 && echo OK";
+#endif
     std::string result = utils::exec_command(cmd);
     return result.find("OK") != std::string::npos;
 }

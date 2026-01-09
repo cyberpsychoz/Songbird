@@ -598,7 +598,18 @@ void setup_commands(AppState& state) {
 #else
             std::string python_cmd = "python3";
 #endif
-            std::string cmd = python_cmd + " scripts/context_analyzer.py context " + state.project_root.string();
+            fs::path script_path = state.project_root / "scripts" / "context_analyzer.py";
+            if (!fs::exists(script_path)) {
+                fs::path exe_dir = fs::current_path();
+                script_path = exe_dir / "scripts" / "context_analyzer.py";
+            }
+            if (!fs::exists(script_path)) {
+                songbird::cli::CLI::print_error("Python analyzer script not found.");
+                songbird::cli::CLI::print_info("Expected at: scripts/context_analyzer.py");
+                songbird::cli::CLI::print_info("Use 'scan' command for built-in context analysis instead.");
+                return;
+            }
+            std::string cmd = python_cmd + " \"" + script_path.string() + "\" context \"" + state.project_root.string() + "\"";
             std::string result = songbird::utils::exec_command(cmd);
             std::cout << result << "\n";
         }
