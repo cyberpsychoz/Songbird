@@ -8,7 +8,7 @@
   <strong>v1.0.0</strong>
 </p>
 
-Inspired by the Songbird from Cyberpunk 2077 - an intelligent construct that assists with complex tasks. This CLI agent brings that concept to your development workflow, automating tasks using local LLMs via Ollama and bla-bla-bla (HOLY FUCK I JUST LOVE THIS CHARACTER).
+Inspired by the Songbird from Cyberpunk 2077 - an intelligent construct that assists with complex tasks. This CLI agent brings that concept to your development workflow, automating tasks using local LLMs via Ollama and bla-bla-bla (HOLY FUCK I JUST LOVE THIS CHARACTER). Sorry, im bad in C++, shitty work for now.
 
 ## Features
 
