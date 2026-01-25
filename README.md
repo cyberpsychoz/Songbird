@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <strong>v1.1.0</strong>
+  <strong>v2.0.0</strong>
 </p>
 
 CLI agent for local LLMs and OSINT investigations. Inspired by Songbird from Cyberpunk 2077.

@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef _WIN32
+#undef ERROR
+#endif
+
 #include <string>
 #include <vector>
 #include <map>
