@@ -20,7 +20,26 @@ SOURCES = $(SRC_DIR)/main.cpp \
           $(SRC_DIR)/git/git_manager.cpp \
           $(SRC_DIR)/context/context_manager.cpp \
           $(SRC_DIR)/tasks/task_processor.cpp \
-          $(SRC_DIR)/utils/utils.cpp
+          $(SRC_DIR)/utils/utils.cpp \
+          $(SRC_DIR)/osint/osint_engine.cpp \
+          $(SRC_DIR)/osint/http_client.cpp \
+          $(SRC_DIR)/osint/rate_limiter.cpp \
+          $(SRC_DIR)/osint/scrapers/scraper_factory.cpp \
+          $(SRC_DIR)/osint/scrapers/technical/github_scraper.cpp \
+          $(SRC_DIR)/osint/scrapers/technical/gitlab_scraper.cpp \
+          $(SRC_DIR)/osint/scrapers/technical/stackoverflow_scraper.cpp \
+          $(SRC_DIR)/osint/scrapers/technical/hackernews_scraper.cpp \
+          $(SRC_DIR)/osint/scrapers/technical/devto_scraper.cpp \
+          $(SRC_DIR)/osint/scrapers/western/reddit_scraper.cpp \
+          $(SRC_DIR)/osint/scrapers/western/twitter_scraper.cpp \
+          $(SRC_DIR)/osint/scrapers/western/instagram_scraper.cpp \
+          $(SRC_DIR)/osint/scrapers/western/linkedin_scraper.cpp \
+          $(SRC_DIR)/osint/scrapers/russian/vk_scraper.cpp \
+          $(SRC_DIR)/osint/scrapers/russian/telegram_scraper.cpp \
+          $(SRC_DIR)/osint/scrapers/russian/ok_scraper.cpp \
+          $(SRC_DIR)/osint/analyzers/profile_analyzer.cpp \
+          $(SRC_DIR)/osint/reports/report_generator.cpp \
+          $(SRC_DIR)/osint/storage/result_storage.cpp
 
 WIN_SOURCES = $(SOURCES) $(SRC_DIR)/win_compat.cpp
 

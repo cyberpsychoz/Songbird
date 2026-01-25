@@ -4,6 +4,8 @@
 #include <filesystem>
 #include <csignal>
 #include <regex>
+#include <iomanip>
+#include <memory>
 
 #ifdef _WIN32
 #include <windows.h>
@@ -16,6 +18,7 @@
 #include "context/context_manager.hpp"
 #include "tasks/task_processor.hpp"
 #include "utils/utils.hpp"
+#include "osint/osint_engine.hpp"
 
 namespace fs = std::filesystem;
 
@@ -25,6 +28,7 @@ struct AppState {
     songbird::git::GitManager* git;
     songbird::tasks::TaskProcessor task_processor;
     songbird::cli::CLI cli;
+    std::unique_ptr<songbird::osint::OsintEngine> osint;
     std::string current_model;
     fs::path project_root;
     std::vector<songbird::ollama::Message> chat_history;
@@ -614,6 +618,251 @@ void setup_commands(AppState& state) {
             std::cout << result << "\n";
         }
     });
+
+    state.cli.register_command({
+        "osint-username", "OSINT search by username", {"ou", "osint-user"},
+        [&state](const std::vector<std::string>& args) {
+            if (args.empty()) {
+                songbird::cli::CLI::print_error("Usage: osint-username <username>");
+                return;
+            }
+
+            std::string username = args[0];
+            songbird::cli::CLI::print_info("Starting OSINT search for username: " + username);
+
+            state.osint->set_progress_callback([](const std::string& msg) {
+                songbird::cli::CLI::print_info(msg);
+            });
+
+            state.osint->set_status_callback([](songbird::osint::Platform p, const std::string& msg) {
+                std::cout << "  [" << songbird::osint::platform_to_string(p) << "] " << msg << "\n";
+            });
+
+            auto result = state.osint->search_username(username);
+
+            std::cout << "\n";
+            songbird::cli::CLI::print_success("Search completed!");
+            std::cout << "  Platforms searched: " << result.platforms_searched << "\n";
+            std::cout << "  Profiles found: " << result.profiles_found << "\n";
+            std::cout << "  Duration: " << std::fixed << std::setprecision(2) << result.duration_seconds << "s\n";
+
+            if (!result.report_path.empty()) {
+                songbird::cli::CLI::print_success("Report saved: " + result.report_path);
+            }
+
+            if (!result.person.llm_summary.empty() && result.person.llm_summary[0] != '[') {
+                std::cout << "\nAI Summary:\n" << result.person.llm_summary << "\n";
+            }
+        }
+    });
+
+    state.cli.register_command({
+        "osint-email", "OSINT search by email", {"oe"},
+        [&state](const std::vector<std::string>& args) {
+            if (args.empty()) {
+                songbird::cli::CLI::print_error("Usage: osint-email <email>");
+                return;
+            }
+
+            std::string email = args[0];
+            songbird::cli::CLI::print_info("Starting OSINT search for email: " + email);
+
+            state.osint->set_progress_callback([](const std::string& msg) {
+                songbird::cli::CLI::print_info(msg);
+            });
+
+            state.osint->set_status_callback([](songbird::osint::Platform p, const std::string& msg) {
+                std::cout << "  [" << songbird::osint::platform_to_string(p) << "] " << msg << "\n";
+            });
+
+            auto result = state.osint->search_email(email);
+
+            std::cout << "\n";
+            songbird::cli::CLI::print_success("Search completed!");
+            std::cout << "  Platforms searched: " << result.platforms_searched << "\n";
+            std::cout << "  Profiles found: " << result.profiles_found << "\n";
+
+            if (!result.report_path.empty()) {
+                songbird::cli::CLI::print_success("Report saved: " + result.report_path);
+            }
+        }
+    });
+
+    state.cli.register_command({
+        "osint-phone", "OSINT search by phone", {"op"},
+        [&state](const std::vector<std::string>& args) {
+            if (args.empty()) {
+                songbird::cli::CLI::print_error("Usage: osint-phone <phone>");
+                return;
+            }
+
+            std::string phone = args[0];
+            songbird::cli::CLI::print_info("Starting OSINT search for phone: " + phone);
+
+            state.osint->set_progress_callback([](const std::string& msg) {
+                songbird::cli::CLI::print_info(msg);
+            });
+
+            state.osint->set_status_callback([](songbird::osint::Platform p, const std::string& msg) {
+                std::cout << "  [" << songbird::osint::platform_to_string(p) << "] " << msg << "\n";
+            });
+
+            auto result = state.osint->search_phone(phone);
+
+            std::cout << "\n";
+            songbird::cli::CLI::print_success("Search completed!");
+            std::cout << "  Platforms searched: " << result.platforms_searched << "\n";
+            std::cout << "  Profiles found: " << result.profiles_found << "\n";
+
+            if (!result.report_path.empty()) {
+                songbird::cli::CLI::print_success("Report saved: " + result.report_path);
+            }
+        }
+    });
+
+    state.cli.register_command({
+        "osint-name", "OSINT search by name", {"on"},
+        [&state](const std::vector<std::string>& args) {
+            if (args.empty()) {
+                songbird::cli::CLI::print_error("Usage: osint-name <name>");
+                return;
+            }
+
+            std::string name;
+            for (const auto& a : args) {
+                if (!name.empty()) name += " ";
+                name += a;
+            }
+
+            songbird::cli::CLI::print_info("Starting OSINT search for name: " + name);
+
+            state.osint->set_progress_callback([](const std::string& msg) {
+                songbird::cli::CLI::print_info(msg);
+            });
+
+            state.osint->set_status_callback([](songbird::osint::Platform p, const std::string& msg) {
+                std::cout << "  [" << songbird::osint::platform_to_string(p) << "] " << msg << "\n";
+            });
+
+            auto result = state.osint->search_name(name);
+
+            std::cout << "\n";
+            songbird::cli::CLI::print_success("Search completed!");
+            std::cout << "  Platforms searched: " << result.platforms_searched << "\n";
+            std::cout << "  Profiles found: " << result.profiles_found << "\n";
+
+            if (!result.report_path.empty()) {
+                songbird::cli::CLI::print_success("Report saved: " + result.report_path);
+            }
+        }
+    });
+
+    state.cli.register_command({
+        "osint-status", "Check OSINT platform availability", {"os"},
+        [&state](const std::vector<std::string>&) {
+            songbird::cli::CLI::print_info("Checking platform availability...");
+
+            state.osint->set_status_callback([](songbird::osint::Platform p, const std::string& msg) {
+                std::cout << "  [" << songbird::osint::platform_to_string(p) << "] " << msg << "\n";
+            });
+
+            auto status = state.osint->check_platform_status();
+
+            std::cout << "\n";
+            std::vector<std::vector<std::string>> rows;
+            int available = 0;
+            for (const auto& [platform, is_available] : status) {
+                rows.push_back({
+                    songbird::osint::platform_to_string(platform),
+                    is_available ? "Available" : "Unavailable"
+                });
+                if (is_available) available++;
+            }
+
+            songbird::cli::CLI::print_table(rows, {"Platform", "Status"});
+            songbird::cli::CLI::print_info(std::to_string(available) + "/" +
+                                           std::to_string(status.size()) + " platforms available");
+        }
+    });
+
+    state.cli.register_command({
+        "osint-config", "Configure OSINT settings", {"oc"},
+        [&state](const std::vector<std::string>& args) {
+            auto config = state.osint->get_config();
+
+            if (args.empty()) {
+                std::cout << "OSINT Configuration:\n";
+                std::cout << "  reports_dir: " << config.reports_dir << "\n";
+                std::cout << "  ollama_model: " << config.ollama_model << "\n";
+                std::cout << "  enable_llm_analysis: " << (config.enable_llm_analysis ? "on" : "off") << "\n";
+                std::cout << "  use_proxies: " << (config.use_proxies ? "on" : "off") << "\n";
+                std::cout << "  request_delay: " << config.request_delay_min_ms << "-"
+                          << config.request_delay_max_ms << "ms\n";
+                std::cout << "  timeout: " << config.timeout_seconds << "s\n";
+                std::cout << "\nEnabled platforms:\n";
+                for (auto p : state.osint->get_enabled_platforms()) {
+                    std::cout << "  - " << songbird::osint::platform_to_string(p) << "\n";
+                }
+                return;
+            }
+
+            if (args.size() >= 2) {
+                if (args[0] == "llm") {
+                    config.enable_llm_analysis = (args[1] == "on");
+                    state.osint->set_config(config);
+                    songbird::cli::CLI::print_success("LLM analysis: " +
+                        std::string(config.enable_llm_analysis ? "on" : "off"));
+                } else if (args[0] == "model") {
+                    config.ollama_model = args[1];
+                    state.osint->set_config(config);
+                    songbird::cli::CLI::print_success("Ollama model: " + config.ollama_model);
+                } else if (args[0] == "proxy") {
+                    config.use_proxies = true;
+                    config.proxy_url = args[1];
+                    state.osint->set_config(config);
+                    songbird::cli::CLI::print_success("Proxy enabled: " + config.proxy_url);
+                }
+            }
+        }
+    });
+
+    state.cli.register_command({
+        "osint-history", "Show OSINT search history", {"oh"},
+        [&state](const std::vector<std::string>& args) {
+            auto history = state.osint->get_history();
+
+            if (history.empty()) {
+                songbird::cli::CLI::print_info("No search history");
+                return;
+            }
+
+            if (!args.empty() && args[0] == "clear") {
+                state.osint->clear_history();
+                songbird::cli::CLI::print_success("History cleared");
+                return;
+            }
+
+            std::vector<std::vector<std::string>> rows;
+            for (const auto& result : history) {
+                std::string type_str;
+                switch (result.type) {
+                    case songbird::osint::SearchType::USERNAME: type_str = "username"; break;
+                    case songbird::osint::SearchType::EMAIL: type_str = "email"; break;
+                    case songbird::osint::SearchType::PHONE: type_str = "phone"; break;
+                    case songbird::osint::SearchType::NAME: type_str = "name"; break;
+                }
+                rows.push_back({
+                    result.id.substr(0, 8),
+                    type_str,
+                    result.query,
+                    std::to_string(result.profiles_found),
+                    result.timestamp
+                });
+            }
+
+            songbird::cli::CLI::print_table(rows, {"ID", "Type", "Query", "Found", "Time"});
+        }
+    });
 }
 
 void print_usage() {
@@ -690,6 +939,10 @@ int main(int argc, char* argv[]) {
         state.current_model = initial_model;
         state.cli.set_model(initial_model);
     }
+
+    auto ollama_ptr = std::make_shared<songbird::ollama::OllamaClient>();
+    state.osint = std::make_unique<songbird::osint::OsintEngine>(ollama_ptr);
+    state.osint->initialize();
 
     setup_commands(state);
 
